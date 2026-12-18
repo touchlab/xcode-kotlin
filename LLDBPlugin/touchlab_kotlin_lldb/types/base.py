@@ -12,7 +12,7 @@ KOTLIN_CATEGORY = 'Kotlin'
 _TYPE_CONVERSION = [
     # INVALID
     lambda obj, value, address, name: value.synthetic_child_from_address(
-        name, address, lldb.debugger.GetSelectedTarget().GetBasicType(lldb.eBasicTypeVoid).GetPointerType()
+        name, address, basic_type(lldb.eBasicTypeVoid).GetPointerType()
     ),
     # OBJECT
     lambda obj, value, address, name: value.synthetic_child_from_address(
@@ -20,35 +20,35 @@ _TYPE_CONVERSION = [
     ),
     # INT8
     lambda obj, value, address, name: value.synthetic_child_from_address(
-        name, address, lldb.debugger.GetSelectedTarget().GetBasicType(lldb.eBasicTypeChar)
+        name, address, basic_type(lldb.eBasicTypeChar)
     ),
     # INT16
     lambda obj, value, address, name: value.synthetic_child_from_address(
-        name, address, lldb.debugger.GetSelectedTarget().GetBasicType(lldb.eBasicTypeShort)
+        name, address, basic_type(lldb.eBasicTypeShort)
     ),
     # INT32
     lambda obj, value, address, name: value.synthetic_child_from_address(
-        name, address, lldb.debugger.GetSelectedTarget().GetBasicType(lldb.eBasicTypeInt)
+        name, address, basic_type(lldb.eBasicTypeInt)
     ),
     # INT64
     lambda obj, value, address, name: value.synthetic_child_from_address(
-        name, address, lldb.debugger.GetSelectedTarget().GetBasicType(lldb.eBasicTypeLongLong)
+        name, address, basic_type(lldb.eBasicTypeLongLong)
     ),
     # FLOAT32
     lambda obj, value, address, name: value.synthetic_child_from_address(
-        name, address, lldb.debugger.GetSelectedTarget().GetBasicType(lldb.eBasicTypeFloat)
+        name, address, basic_type(lldb.eBasicTypeFloat)
     ),
     # FLOAT64
     lambda obj, value, address, name: value.synthetic_child_from_address(
-        name, address, lldb.debugger.GetSelectedTarget().GetBasicType(lldb.eBasicTypeDouble)
+        name, address, basic_type(lldb.eBasicTypeDouble)
     ),
     # NATIVE_PTR
     lambda obj, value, address, name: value.synthetic_child_from_address(
-        name, address, lldb.debugger.GetSelectedTarget().GetBasicType(lldb.eBasicTypeVoid).GetPointerType()
+        name, address, basic_type(lldb.eBasicTypeVoid).GetPointerType()
     ),
     # BOOLEAN
     lambda obj, value, address, name: value.synthetic_child_from_address(
-        name, address, lldb.debugger.GetSelectedTarget().GetBasicType(lldb.eBasicTypeBool)
+        name, address, basic_type(lldb.eBasicTypeBool)
     ),
     # TODO: VECTOR128
     lambda obj, value, address, name: None,
@@ -108,6 +108,10 @@ def obj_header_type() -> lldb.SBType:
     if self._obj_header_type is None:
         self._obj_header_type = evaluate('(ObjHeader*)0x0').GetNonSyntheticValue().type
     return self._obj_header_type
+
+
+def basic_type(kind: int) -> lldb.SBType:
+    return obj_header_type().GetBasicType(kind)
 
 
 def array_header_type() -> lldb.SBType:
@@ -192,14 +196,10 @@ class KnownValueType:
         return KnownValueType.entries[raw]
 
 
-def void_type() -> lldb.SBType:
-    return lldb.debugger.GetSelectedTarget().GetBasicType(lldb.eBasicTypeVoid)
-
-
 def get_type_info(obj: lldb.SBValue) -> Optional[lldb.value]:
     possible_type_info = obj.CreateValueFromAddress(
         "typeInfoOrMeta_",
-        obj.Cast(void_type().GetPointerType().GetPointerType()).Dereference().unsigned & ~0x3,
+        obj.Cast(basic_type(lldb.eBasicTypeVoid).GetPointerType().GetPointerType()).Dereference().unsigned & ~0x3,
         type_info_type(),
     )
     verification = possible_type_info.Cast(possible_type_info.type.GetPointerType()).Dereference()
