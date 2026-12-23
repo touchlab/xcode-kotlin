@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "co.touchlab"
-version = "2.2.2"
+version = "2.2.3"
 
 kotlin {
     listOf(macosX64(), macosArm64()).forEach {
